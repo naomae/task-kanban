@@ -34,7 +34,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - コンポーネントは関数コンポーネントで記述してください
 - 変数名・関数名はキャメルケースで書いてください
-- コミットメッセージは日本語で書いてください
 
 ## テストルール
 
