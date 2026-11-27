@@ -11,6 +11,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Tailwind CSS v4 は PostCSS ではなく `next.config.ts` の Turbopack ルール（`@tailwindcss/turbopack`）で読み込んでいる。`postcss.config` や `tailwind.config` を追加しない。
 - `AGENTS.md` は `next dev` が自動で再生成するファイル。編集しない。
 
+## Supabase
+
+- プロジェクト: `task-kanban`（ref `dobjvbmiyqgiyjprbzbw`）。情報の確認やスキーマ操作は Supabase MCP で行う。
+- 環境変数は `.env.example` のキー（`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`）を使う。実際の値は `.env.local` にあり、読み取り禁止。キーは `sb_publishable_...` 形式（legacy の anon キーは使わない）。
+- クライアントは用途で使い分ける（`@supabase/ssr`）:
+  - Client Component: `@/lib/supabase/client` の `createClient()`
+  - Server Component / Server Action / Route Handler: `@/lib/supabase/server` の `await createClient()`（`cookies()` を使うため async）
+- サーバー起動時に `src/instrumentation.ts` が `@/lib/supabase/connection` で接続チェックを行い、失敗時のみ `console.error` でログを出す（成功時は出力しない）。`instrumentation.ts` は起動時にしか読まれないため、変更後は dev サーバーの再起動が必要。
+- 認証のセッション更新用の `proxy.ts` は未導入。Auth を使う機能を作る際に追加する。
+- 型生成（`generate_typescript_types`）は未導入。テーブル作成後に導入を検討する。
+
 ## テスト（Vitest + React Testing Library）
 
 - テストは `src/` 配下に `*.test.ts(x)` として対象ファイルと同じ場所に置く（`vitest.config.mts` の include 対象）。
