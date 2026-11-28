@@ -40,3 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# claude code / mcp
+/.claude/
+/.mcp.json
+/.playwright-mcp/
