@@ -27,4 +27,20 @@ describe("TaskCard", () => {
 
     expect(screen.queryByRole("button", { name: "削除" })).not.toBeInTheDocument();
   });
+
+  it("編集ボタンを押すと onEdit が呼ばれる", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    render(<TaskCard title="資料を作成する" onEdit={onEdit} />);
+
+    await user.click(screen.getByRole("button", { name: "編集" }));
+
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it("onEdit がなければ編集ボタンを表示しない", () => {
+    render(<TaskCard title="資料を作成する" />);
+
+    expect(screen.queryByRole("button", { name: "編集" })).not.toBeInTheDocument();
+  });
 });
