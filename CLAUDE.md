@@ -14,6 +14,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Server Action でのデータ更新後は `next/cache` の `refresh()` で画面を更新する（`revalidatePath` ではなく）。
 - `next build` が通ることも確認する（Suspense の配置ミスは `tsc` やテストでは検出できない）。
 
+## shadcn/ui
+
+- 設定は `components.json`（style `radix-nova` / baseColor `neutral` / CSS 変数あり / アイコンは `lucide-react`）。プリミティブは統合パッケージ `radix-ui` から import する（例: `import { Slot } from "radix-ui"`）。
+- コンポーネントの追加は `npx shadcn@latest add <name>`。`src/components/ui/` に生成される。`ui/` は shadcn が生成するコードの置き場とし、アプリ固有の部品（`TaskForm` など）は `src/components/` 直下に置く。
+- クラス名の結合は `@/lib/utils` の `cn()` を使う（`cn` パッケージの再エクスポート。`clsx` / `tailwind-merge` は直接使わない）。
+- テーマは `src/app/globals.css` の CSS 変数（`:root` / `.dark`）で管理する。色は `bg-primary` / `text-muted-foreground` / `border-border` などのセマンティックなトークンを使い、生の色クラスは避ける。
+- CLI（`init` / `add`）実行後は `git diff` で確認する。`postcss.config` / `tailwind.config` が追加されていないこと、`globals.css` の `--font-sans` が `var(--font-geist-sans)` になっていること（CLI が自己参照の `var(--font-sans)` に書き換えることがある。フォント変数は `layout.tsx` で定義している）。
+- 生成された `ui/` のコンポーネントは `cn` を `"cn"` から直接 import しているが、生成コードなのでそのままにする（アプリのコードでは `@/lib/utils` を使う）。
+
+## デザインルール
+
+- 素の `<button>` / `<input>` / `<textarea>` / `<select>` やダイアログの自作はしない。`ui/` の `Button` / `Input` / `Textarea` / `NativeSelect` / `Label` / `Card` / `Alert` / `AlertDialog` / `Badge` / `Skeleton` を使い、ないものは `npx shadcn@latest add` で追加する。
+- 用途ごとの部品:
+  - 囲み（追加フォーム・タスクカード・編集中のカード）は `Card`。タスクカードは `size="sm"`。
+  - エラー表示は `Alert variant="destructive"` + lucide の `AlertCircle`（`Alert` が `role="alert"` を持つ）。入力欄には `aria-invalid` を付ける。
+  - 取り消せない操作の確認は `AlertDialog`（`ConfirmDialog` 経由）。
+  - 件数などの補助情報は `Badge variant="secondary"`。読み込み中は `Skeleton`（`sr-only` で「読み込み中…」も置く）。
+- ボタンの使い分け: 主操作（追加・保存）は `default`、キャンセルは `outline`、カード上のアイコン操作は `ghost` + `size="icon-sm"`、破壊的操作は `destructive`。送信中は `disabled` にして `Loader2`（`animate-spin`）を出す。
+- アイコンは `lucide-react`。テキストのないアイコンボタンには `aria-label`（と `title`）で日本語の名前を付ける。装飾用のアイコンには `aria-hidden="true"`。
+- 色はセマンティックトークンのみ（`bg-muted/40`、`text-muted-foreground`、`text-destructive`、`bg-destructive/10`、`ring-ring/50` など）。`zinc-*` / `red-*` などの生の色クラスは使わない。ステータスは色ではなくアイコンで区別する（`KanbanBoard` の `statusIcons`）。
+- ダークモードは `.dark` クラスで切り替わる前提。`dark:` で個別の色を指定せず、トークンに任せる。
+- レイアウト: 内容は `max-w-7xl` で中央寄せ。ボードは `lg` 以上で「追加フォーム（左・sticky）+ 3 列」、`md` で 3 列、それ未満は縦積み。列は `rounded-xl border bg-muted/40` で、空の列は `border-dashed` の枠に「タスクはありません」。
+- 角丸・余白は shadcn の既定（`rounded-lg` / `rounded-xl`、`gap-2`〜`gap-6`）にそろえ、任意値（`[...]`）は必要なときだけ使う。
+- shadcn の部品に置き換えるときもテストが頼る構造は残す: 見出しは `h2` / `h3`（`CardTitle` は `div` なので見出しには使わない）、領域は `section` か `role="region"` + `aria-labelledby`、フォームは `aria-label`、選択肢は `NativeSelect`（Radix の `Select` はネイティブの `<select>` ではないので `selectOptions` や FormData の挙動が変わる）。
+- `AlertDialogAction` は閉じるときに `onOpenChange(false)` も呼ぶ。閉じる処理をキャンセルに使っている場合、確定ボタンは通常の `Button` にする（`ConfirmDialog` 参照）。
+- デザインを変更したら、Playwright MCP でデスクトップ（1280px）・モバイル（390px）・ダークモードのスクリーンショットを確認する。スクリーンショットは `.playwright-mcp/` に保存する（MCP がそこと作業ディレクトリしか書き込めないため）。
+
 ## アーキテクチャ（タスク CRUD のデータの流れ）
 
 - 読み取り: `src/app/page.tsx` → `<Suspense>` → `src/app/TaskBoardLoader.tsx`（async Server Component。Supabase から取得）→ `src/components/KanbanBoard.tsx`（Client Component）。
