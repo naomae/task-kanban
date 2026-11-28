@@ -74,6 +74,21 @@ describe("TaskForm", () => {
     expect(screen.getByLabelText("タイトル")).toHaveValue("あ".repeat(100));
   });
 
+  it("タイトルの文字数を入力に合わせて表示し、上限では100/100になる", async () => {
+    const user = userEvent.setup();
+    render(<TaskForm submitLabel="追加" onSubmit={vi.fn()} />);
+
+    expect(screen.getByText("0/100")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("タイトル"), "資料");
+    expect(screen.getByText("2/100")).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("タイトル"));
+    await user.click(screen.getByLabelText("タイトル"));
+    await user.paste("あ".repeat(101));
+    expect(screen.getByText("100/100")).toBeInTheDocument();
+  });
+
   it("onSubmit がエラーを返すとエラーを表示し入力値を残す", async () => {
     const user = userEvent.setup();
     const onSubmit = vi

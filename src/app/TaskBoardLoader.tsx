@@ -1,5 +1,7 @@
 import { createTask, deleteTask, updateTask } from "@/app/actions";
+import { AlertCircle } from "lucide-react";
 import { KanbanBoard } from "@/components/KanbanBoard";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { createClient } from "@/lib/supabase/server";
 
 // tasks を取得してカンバンボードに渡す（cookies を使うため Suspense 内で描画する）
@@ -12,9 +14,10 @@ export async function TaskBoardLoader() {
 
   if (error) {
     return (
-      <p role="alert" className="text-red-600">
-        タスクを読み込めませんでした
-      </p>
+      <Alert variant="destructive">
+        <AlertCircle />
+        <AlertDescription>タスクを読み込めませんでした</AlertDescription>
+      </Alert>
     );
   }
 

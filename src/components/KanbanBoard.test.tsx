@@ -48,6 +48,14 @@ describe("KanbanBoard", () => {
       expect(within(column("完了")).getByText("タスクはありません")).toBeInTheDocument();
     });
 
+    it("各列にその列のタスク件数を表示し、タスクがない列は0件と表示する", () => {
+      renderBoard();
+
+      expect(within(column("未着手")).getByText("1件")).toBeInTheDocument();
+      expect(within(column("進行中")).getByText("1件")).toBeInTheDocument();
+      expect(within(column("完了")).getByText("0件")).toBeInTheDocument();
+    });
+
     it("タスクが1件もなければすべての列に空メッセージを表示する", () => {
       renderBoard([]);
 

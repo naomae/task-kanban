@@ -1,16 +1,38 @@
 "use client";
 
+import {
+  AlertCircle,
+  Circle,
+  CircleCheck,
+  CircleDashed,
+  Plus,
+  type LucideIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { TaskCard } from "@/components/TaskCard";
 import { TaskForm } from "@/components/TaskForm";
-import { TASK_STATUSES, type ActionResult, type Task } from "@/lib/tasks/types";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  TASK_STATUSES,
+  type ActionResult,
+  type Task,
+  type TaskStatus,
+} from "@/lib/tasks/types";
 
 export type KanbanBoardProps = {
   tasks: Task[];
   createTask: (formData: FormData) => Promise<ActionResult>;
   updateTask: (id: string, formData: FormData) => Promise<ActionResult>;
   deleteTask: (id: string) => Promise<ActionResult>;
+};
+
+const statusIcons: Record<TaskStatus, LucideIcon> = {
+  todo: Circle,
+  in_progress: CircleDashed,
+  done: CircleCheck,
 };
 
 export function KanbanBoard({ tasks, createTask, updateTask, deleteTask }: KanbanBoardProps) {
@@ -32,63 +54,90 @@ export function KanbanBoard({ tasks, createTask, updateTask, deleteTask }: Kanba
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-labelledby="add-task-heading" className="max-w-md">
-        <h2 id="add-task-heading" className="mb-2 text-lg font-semibold">
-          タスクを追加
-        </h2>
-        <TaskForm label="タスクを追加" submitLabel="追加" onSubmit={createTask} />
-      </section>
+    <div className="grid items-start gap-6 lg:grid-cols-[18rem_1fr]">
+      <Card
+        role="region"
+        aria-labelledby="add-task-heading"
+        className="lg:sticky lg:top-6"
+      >
+        <CardHeader>
+          <h2
+            id="add-task-heading"
+            className="flex items-center gap-2 font-heading text-base font-medium"
+          >
+            <Plus className="size-4 text-muted-foreground" aria-hidden="true" />
+            タスクを追加
+          </h2>
+        </CardHeader>
+        <CardContent>
+          <TaskForm label="タスクを追加" submitLabel="追加" onSubmit={createTask} />
+        </CardContent>
+      </Card>
 
-      {deleteError && (
-        <p role="alert" className="text-sm text-red-600">
-          {deleteError}
-        </p>
-      )}
+      <div className="flex flex-col gap-4">
+        {deleteError && (
+          <Alert variant="destructive">
+            <AlertCircle />
+            <AlertDescription>{deleteError}</AlertDescription>
+          </Alert>
+        )}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {TASK_STATUSES.map((status) => {
-          const columnTasks = tasks.filter((task) => task.status === status.value);
-          const headingId = `column-${status.value}`;
-          return (
-            <section
-              key={status.value}
-              aria-labelledby={headingId}
-              className="flex flex-col gap-2 rounded-lg bg-zinc-100 p-3 dark:bg-zinc-800"
-            >
-              <h2 id={headingId} className="font-semibold">
-                {status.label}
-              </h2>
-              {columnTasks.length === 0 && (
-                <p className="text-sm text-zinc-500">タスクはありません</p>
-              )}
-              {columnTasks.map((task) =>
-                editingId === task.id ? (
-                  <TaskForm
-                    key={task.id}
-                    label="タスクを編集"
-                    submitLabel="保存"
-                    initialTask={{
-                      title: task.title,
-                      description: task.description,
-                      status: task.status,
-                    }}
-                    onSubmit={(formData) => handleUpdate(task.id, formData)}
-                    onCancel={() => setEditingId(null)}
-                  />
-                ) : (
-                  <TaskCard
-                    key={task.id}
-                    title={task.title}
-                    description={task.description ?? undefined}
-                    onEdit={() => setEditingId(task.id)}
-                    onDelete={() => setDeleteTarget(task)}
-                  />
-                ),
-              )}
-            </section>
-          );
-        })}
+        <div className="grid gap-4 md:grid-cols-3">
+          {TASK_STATUSES.map((status) => {
+            const columnTasks = tasks.filter((task) => task.status === status.value);
+            const headingId = `column-${status.value}`;
+            const StatusIcon = statusIcons[status.value];
+            return (
+              <section
+                key={status.value}
+                aria-labelledby={headingId}
+                className="flex min-h-48 flex-col gap-3 rounded-xl border bg-muted/40 p-3 md:min-h-96"
+              >
+                <div className="flex items-center gap-2 px-1">
+                  <StatusIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                  <h2 id={headingId} className="text-sm font-medium">
+                    {status.label}
+                  </h2>
+                  <Badge variant="secondary" className="ml-auto tabular-nums">
+                    {columnTasks.length}件
+                  </Badge>
+                </div>
+                {columnTasks.length === 0 && (
+                  <p className="flex flex-1 items-center justify-center rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                    タスクはありません
+                  </p>
+                )}
+                {columnTasks.map((task) =>
+                  editingId === task.id ? (
+                    <Card key={task.id} size="sm" className="ring-2 ring-ring/50">
+                      <CardContent>
+                        <TaskForm
+                          label="タスクを編集"
+                          submitLabel="保存"
+                          initialTask={{
+                            title: task.title,
+                            description: task.description,
+                            status: task.status,
+                          }}
+                          onSubmit={(formData) => handleUpdate(task.id, formData)}
+                          onCancel={() => setEditingId(null)}
+                        />
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <TaskCard
+                      key={task.id}
+                      title={task.title}
+                      description={task.description ?? undefined}
+                      onEdit={() => setEditingId(task.id)}
+                      onDelete={() => setDeleteTarget(task)}
+                    />
+                  ),
+                )}
+              </section>
+            );
+          })}
+        </div>
       </div>
 
       {deleteTarget && (

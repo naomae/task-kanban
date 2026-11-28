@@ -1,6 +1,14 @@
 "use client";
 
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import {
   DESCRIPTION_MAX_LENGTH,
   TASK_STATUSES,
@@ -15,10 +23,8 @@ export type TaskFormProps = {
   initialTask?: TaskInput;
   onSubmit: (formData: FormData) => Promise<ActionResult>;
   onCancel?: () => void;
+  className?: string;
 };
-
-const inputClassName =
-  "w-full rounded border border-zinc-300 bg-white px-2 py-1 text-sm dark:border-zinc-600 dark:bg-zinc-800";
 
 export function TaskForm({
   submitLabel,
@@ -26,6 +32,7 @@ export function TaskForm({
   initialTask,
   onSubmit,
   onCancel,
+  className,
 }: TaskFormProps) {
   const id = useId();
   const [title, setTitle] = useState(initialTask?.title ?? "");
@@ -62,70 +69,70 @@ export function TaskForm({
       aria-label={label}
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900"
+      className={cn("flex flex-col gap-4", className)}
     >
-      <label htmlFor={`${id}-title`} className="text-sm font-medium">
-        タイトル
-      </label>
-      <input
-        id={`${id}-title`}
-        name="title"
-        value={title}
-        maxLength={TITLE_MAX_LENGTH}
-        required
-        onChange={(event) => setTitle(event.target.value)}
-        className={inputClassName}
-      />
-      <label htmlFor={`${id}-description`} className="text-sm font-medium">
-        説明
-      </label>
-      <textarea
-        id={`${id}-description`}
-        name="description"
-        value={description}
-        maxLength={DESCRIPTION_MAX_LENGTH}
-        rows={2}
-        onChange={(event) => setDescription(event.target.value)}
-        className={inputClassName}
-      />
-      <label htmlFor={`${id}-status`} className="text-sm font-medium">
-        ステータス
-      </label>
-      <select
-        id={`${id}-status`}
-        name="status"
-        value={status}
-        onChange={(event) => setStatus(event.target.value as TaskInput["status"])}
-        className={inputClassName}
-      >
-        {TASK_STATUSES.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <Label htmlFor={`${id}-title`}>タイトル</Label>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {title.length}/{TITLE_MAX_LENGTH}
+          </span>
+        </div>
+        <Input
+          id={`${id}-title`}
+          name="title"
+          value={title}
+          maxLength={TITLE_MAX_LENGTH}
+          required
+          placeholder="例: 資料を作成する"
+          aria-invalid={error ? true : undefined}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${id}-description`}>説明</Label>
+        <Textarea
+          id={`${id}-description`}
+          name="description"
+          value={description}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          rows={2}
+          placeholder="詳細やメモ（任意）"
+          onChange={(event) => setDescription(event.target.value)}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`${id}-status`}>ステータス</Label>
+        <NativeSelect
+          id={`${id}-status`}
+          name="status"
+          value={status}
+          onChange={(event) => setStatus(event.target.value as TaskInput["status"])}
+          className="w-full"
         >
-          {submitLabel}
-        </button>
+          {TASK_STATUSES.map((option) => (
+            <NativeSelectOption key={option.value} value={option.value}>
+              {option.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      <div className="flex justify-end gap-2">
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded px-3 py-1 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
-          >
+          <Button type="button" variant="outline" onClick={onCancel}>
             キャンセル
-          </button>
+          </Button>
         )}
+        <Button type="submit" disabled={pending}>
+          {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+          {submitLabel}
+        </Button>
       </div>
     </form>
   );
